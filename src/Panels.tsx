@@ -11,7 +11,8 @@ import {
   EyeOff,
 } from "lucide-react";
 import { placements, levelIssue } from "./layout";
-import { fileFor } from "./assets";
+export {LocalImage} from "./LocalImage";
+import {parts,images,destination,effects,type Screen} from "./ui";
 import {
   defaults,
   roles,
@@ -207,7 +208,11 @@ export function Inspector({
           {Object.keys(a.regions).map((k) => (
             <ColorField
               key={k}
-              name={k.replace(/([A-Z])/g, " $1")}
+              name={
+                a.id === "studio.chicken" && k === "eyeWhite"
+                  ? "sclera"
+                  : k.replace(/([A-Z])/g, " $1")
+              }
               value={regionColor(p, o, a, k)}
               onChange={(v) =>
                 change({ overrides: { ...o.overrides, [k]: v } })
@@ -674,73 +679,22 @@ export function Lanes({ p, edit }: { p: Project; edit: Edit }) {
     </>
   );
 }
-export function LocalImage({ id }: { id: string }) {
-  const [url, set] = useState("");
-  useEffect(() => {
-    let active = true,
-      u = "";
-    set("");
-    fileFor(id)
-      .then((file) => {
-        if (active) {
-          u = URL.createObjectURL(file);
-          set(u);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      if (u) URL.revokeObjectURL(u);
-    };
-  }, [id]);
-  return url ? <img src={url} alt="" /> : null;
-}
-export function MobilePreview({ p }: { p: Project }) {
-  return (
-    <div className="mobileArea">
-      <div
-        className="phone"
-        style={{
-          background:
-            "linear-gradient(165deg," +
-            p.theme.palette.Primary +
-            " 0%, #a9e0db 62%, " +
-            p.theme.palette.Ground +
-            " 62%)",
-        }}
-      >
-        {p.ui
-          .filter((e) => e.visible)
-          .map((e) => (
-            <div
-              className={"mobileElement el" + p.ui.indexOf(e)}
-              key={e.name}
-              style={{
-                left: e.x + "%",
-                top: e.y + "%",
-                transform: "translate(-50%,-50%) scale(" + e.scale + ")",
-                color: e.color,
-              }}
-            >
-              {e.image && <LocalImage id={e.image} />}
-              <span>{e.text}</span>
-            </div>
-          ))}
-      </div>
-    </div>
-  );
-}
 export function UIEditor({
+  screen,
+  i,
+  set,
   p,
   edit,
   addImage,
 }: {
   p: Project;
   edit: Edit;
+  screen: Screen;
+  i: number;
+  set: (i: number) => void;
   addImage: (i: number) => void;
 }) {
-  const [i, set] = useState(0),
-    e = p.ui[i];
+  const e = p.ui[i];
   function change(patch: Partial<ElementConfig>) {
     edit((p) => ({
       ...p,
@@ -749,14 +703,54 @@ export function UIEditor({
   }
   return (
     <Section title="Mobile interface">
+      {screen === "Victory" && (
+        <>
+          <label className="field">
+            Bonus reward
+            <NumberField
+              label="Bonus reward"
+              value={p.bonusReward}
+              onChange={(n) =>
+                edit((p) => ({
+                  ...p,
+                  bonusReward: Math.min(
+                    Number.MAX_SAFE_INTEGER,
+                    Math.max(0, Math.round(n)),
+                  ),
+                }))
+              }
+            />
+          </label>
+          <label className="field">
+            Play Now URL
+            <input
+              type="url"
+              placeholder="Leave blank to replay"
+              value={p.playUrl}
+              onChange={(ev) => {
+                const playUrl = ev.target.value;
+                edit((p) => ({ ...p, playUrl }));
+              }}
+            />
+          </label>
+          {p.playUrl && !destination(p.playUrl) && (
+            <small>
+              Enter an HTTP or HTTPS URL. Otherwise Play Now restarts the level.
+            </small>
+          )}
+        </>
+      )}
       <label className="field">
         Element
         <select value={i} onChange={(e) => set(+e.target.value)}>
-          {p.ui.map((e, i) => (
-            <option key={e.name} value={i}>
-              {e.name}
-            </option>
-          ))}
+          {parts.map(
+            (e, i) =>
+              e.screen === screen && (
+                <option key={e.name} value={i}>
+                  {e.name}
+                </option>
+              ),
+          )}
         </select>
       </label>
       <label className="field">
@@ -766,18 +760,32 @@ export function UIEditor({
           onChange={(ev) => change({ text: ev.target.value })}
         />
       </label>
+      <small>{"{coins} · {progress} · {bonus} · {delta} · {reason}"}</small>
       <ColorField
         name="Text"
         value={e.color}
         onChange={(color) => change({ color })}
       />
-      {(["x", "y", "scale"] as const).map((k) => (
+      {effects.includes(e.id) && (
+        <small>
+          Position follows the player. X 50 and Y 65 mark the landing point.
+        </small>
+      )}
+      {(["fontSize", "x", "y", "scale"] as const).map((k) => (
         <label className="field" key={k}>
-          {k === "scale" ? "Scale" : k.toUpperCase() + " position (%)"}
+          {k === "fontSize"
+            ? "Font size"
+            : k === "scale"
+              ? "Scale"
+              : k.toUpperCase() + " position (%)"}
           <NumberField
             label={k}
             value={e[k]}
-            onChange={(v) => change({ [k]: v })}
+            onChange={(v) =>
+              change({
+                [k]: k === "scale" || k === "fontSize" ? Math.max(0.01, v) : v,
+              })
+            }
           />
         </label>
       ))}
@@ -788,6 +796,13 @@ export function UIEditor({
           onChange={(ev) => change({ image: ev.target.value })}
         >
           <option value="">No image</option>
+          <optgroup label="Studio artwork">
+            {images.map((image) => (
+              <option key={image} value={image}>
+                {image}
+              </option>
+            ))}
+          </optgroup>
           {p.assets
             .filter((a) => a.kind === "image")
             .map((a) => (
@@ -798,6 +813,7 @@ export function UIEditor({
         </select>
       </label>
       <button onClick={() => addImage(i)}>Import image</button>
+      <button onClick={() => change(parts[i].defaults)}>Reset element</button>
       <label className="check">
         <input
           type="checkbox"

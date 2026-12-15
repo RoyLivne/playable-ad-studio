@@ -290,3 +290,123 @@ test("forward input during a sideways road hop launches on landing", () => {
   assert.equal(g.row, 2);
   assert.equal(g.jump, null);
 });
+
+test("all screen parts round-trip independently with bundled and imported images", async () => {
+  const { valid, prepareProject } =
+    await server.ssrLoadModule("/src/project.ts");
+  const { images, parts } = await server.ssrLoadModule("/src/ui.ts");
+  const { readdirSync } = await import("node:fs");
+  assert.deepEqual(
+    [...images].sort(),
+    readdirSync("public/assets/ui")
+      .filter((n) => n.endsWith(".png"))
+      .sort(),
+  );
+  const p = fresh();
+  p.bonusReward = 123;
+  p.playUrl = "https://example.org/play";
+  p.assets.push({
+    id: "custom",
+    kind: "image",
+    category: "UI",
+    name: "Imported",
+    regions: {},
+    mapping: {},
+  });
+  for (const [i, e] of p.ui.entries()) {
+    assert.ok(!e.image || images.includes(e.image));
+    Object.assign(e, {
+      x: i,
+      y: 80 - i,
+      scale: 1.25,
+      visible: i % 2 === 0,
+      color: "#ffabcd",
+      fontSize: i + 10,
+      text: "Custom {coins} " + i,
+      image: i % 2 ? "gem.png" : "custom",
+    });
+  }
+  assert.equal(p.ui.length, parts.length);
+  const saved = JSON.parse(JSON.stringify(p));
+  saved.ui.reverse();
+  assert.ok(valid(saved));
+  assert.deepEqual(prepareProject(saved), p);
+  saved.ui[0].image = "missing";
+  assert.equal(valid(saved), false);
+  saved.ui[0] = saved.ui[1];
+  assert.equal(valid(saved), false);
+});
+
+test("legacy UI keeps edits and upgrades static counters to live labels", async () => {
+  const { valid, prepareProject } =
+    await server.ssrLoadModule("/src/project.ts");
+  const p = fresh();
+  delete p.playUrl;
+  delete p.bonusReward;
+  p.ui = [
+    "My logo",
+    "012",
+    "40%",
+    "Tap to hop",
+    "Go!",
+    "Thanks for playing",
+  ].map((text, i) => ({
+    name: String(i),
+    x: 20,
+    y: 23,
+    scale: 1,
+    text,
+    color: "#ffffff",
+    visible: i !== 5,
+    image: "",
+  }));
+  assert.ok(valid(p));
+  const updated = prepareProject(p);
+  assert.ok(valid(updated));
+  const text = (id) => updated.ui.find((e) => e.id === id).text;
+  assert.equal(text("logo"), "My logo");
+  assert.equal(text("coins"), "{coins}");
+  assert.equal(text("progress"), "{progress}%");
+  assert.equal(text("play"), "Go!");
+  assert.equal(text("winTitle"), "LEVEL COMPLETE!");
+});
+
+test("feedback distinguishes pickups, dry land, traffic and river failures", async () => {
+  const { feedbackItems, formatText, destination } =
+    await server.ssrLoadModule("/src/ui.ts");
+  const run = new GameRun(project(["Start", "Grass", "Finish"]));
+  run.project.lanes[1].collectible = "center";
+  hop(run, "forward");
+  assert.deepEqual(feedbackItems(run, true, run.collected.size), [
+    "dust",
+    "sparkles",
+    "score",
+    "trail",
+  ]);
+  assert.deepEqual(feedbackItems(run, true, 0), ["dust"]);
+  run.project.lanes[1].type = "River";
+  assert.deepEqual(feedbackItems(run, true, 0), []);
+  for (const phase of ["water", "sweptAway", "hit"]) {
+    run.phase = phase;
+    assert.deepEqual(
+      feedbackItems(run, false, 0),
+      phase === "hit" ? [] : ["splash"],
+    );
+  }
+  assert.equal(
+    formatText("{coins} + {bonus} / {progress}% / +{delta} / {reason}", {
+      coins: 4,
+      bonus: 32,
+      progress: 65,
+      delta: 1,
+      reason: "Water",
+    }),
+    "4 + 32 / 65% / +1 / Water",
+  );
+  assert.equal(destination("javascript:alert(1)"), undefined);
+  assert.equal(destination(""), undefined);
+  assert.equal(
+    destination("https://example.org/play"),
+    "https://example.org/play",
+  );
+});

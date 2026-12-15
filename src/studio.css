@@ -669,52 +669,6 @@ details:not([open]) summary svg {
   line-height: 1.5;
   padding: 15px;
 }
-.mobileArea {
-  height: 100%;
-  display: grid;
-  place-items: center;
-  padding: 12px;
-  background: #252b2b;
-}
-.phone {
-  height: 100%;
-  aspect-ratio: 9/16;
-  position: relative;
-  border: 5px solid #141818;
-  border-radius: 18px;
-  box-shadow: 0 5px 20px #0005;
-  overflow: hidden;
-}
-.mobileElement {
-  position: absolute;
-  white-space: nowrap;
-  text-align: center;
-  font-weight: 650;
-  font-size: clamp(9px, 1vw, 16px);
-  text-shadow: 0 1px 3px #0006;
-}
-.mobileElement img {
-  display: block;
-  max-width: 65px;
-  max-height: 50px;
-  margin: auto;
-}
-.el0 {
-  font-size: 1.2em;
-}
-.el1,
-.el2,
-.el4 {
-  background: #253e3e99;
-  border-radius: 15px;
-  padding: 4px 9px;
-}
-.el2 {
-  background: linear-gradient(to right, #edb64f 40%, #375754 40%);
-}
-.el4 {
-  background: #395223;
-}
 .studio > footer {
   grid-column: 1/-1;
   background: #171a1b;
@@ -847,6 +801,8 @@ details:not([open]) summary svg {
   overflow: hidden;
   box-shadow: 0 1px 20px #0004;
 }
+.canvasHost { position:absolute; inset:0; }
+.inRun { padding-top: 56px; }
 .portraitScene canvas {
   display: block;
   width: 100%;

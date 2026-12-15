@@ -33,7 +33,13 @@ Click a library card for its settings, preview or add action. Double-click opens
 
 Themes supports native pickers, HEX entry and named local presets. Chicken regions use the original single-material palette implementation in `chicken-colors.js`. In a model's library settings, assign global roles to supported regions. Instance override > mapped role > original color. Reset an override with the arrow beside its HEX value. Imported models using the same single-mesh regionPalette texture convention can expose their own region names. Other models keep their authored materials.
 
-Environment controls sun direction. UI opens a separate portrait preview with six configurable elements. Level edits an ordered list of lane types.
+Environment controls sun direction. UI opens a portrait preview with Gameplay, Victory and Failure modes. Level edits an ordered list of lane types.
+
+## Gameplay interface
+
+Open **UI** and choose a screen above the portrait. Pick an element in the inspector to replace its image, import a file, edit the label and color, adjust size and position, or hide it. Position is measured from the top left in percentages. Font size uses a 360-pixel design width. Select a temporary effect or Resume to see it in the preview. Landing and pickup effects follow the player relative to the preview anchor (50%, 65%).
+
+Use `{coins}`, `{progress}`, `{bonus}`, `{delta}` and `{reason}` in labels. The UI editor displays sample values. Play uses the current run. Victory settings control the displayed bonus and optional HTTP or HTTPS destination for Play Now. Leaving the destination blank replays the course. The bonus does not change the number of collected coins.
 
 ## Persistence
 

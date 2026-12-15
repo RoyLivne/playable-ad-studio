@@ -1,3 +1,4 @@
+import { screens, parts } from "./ui";
 import { modelUrls, thumbnails } from "./catalog";
 import { PlayablePreview } from "./PlayablePreview";
 import { RoleAssignments, DefaultTransform } from "./AssetSettings";
@@ -52,7 +53,6 @@ import {
   Themes,
   Sun,
   Lanes,
-  MobilePreview,
   UIEditor,
   LocalImage,
 } from "./Panels";
@@ -89,21 +89,18 @@ function initial() {
   return fresh();
 }
 type Dialog =
-  | "import"
-  | "replace"
-  | "preview"
-  | "new"
-  | "reset"
-  | "image"
-  | null;
+  "import" | "replace" | "preview" | "new" | "reset" | "image" | null;
 export default function App() {
   const [p, set] = useState<Project>(initial),
+    [uiIndex, setUIIndex] = useState(0),
+    screen = parts[uiIndex].screen,
     [page, pageSet] = useState<Page>("Assets"),
     [selected, select] = useState(p.objects[0]?.id || ""),
     [assetId, pick] = useState(p.assets[0]?.id || ""),
     [mode, setMode] = useState<Mode>("select"),
     [playable, setPlayable] = useState(
-      () => new URLSearchParams(window.location.search).get("view") === "playable",
+      () =>
+        new URLSearchParams(window.location.search).get("view") === "playable",
     ),
     [iso, setIso] = useState(false),
     [focus, setFocus] = useState(0),
@@ -362,6 +359,21 @@ export default function App() {
             </h1>
           </div>
           <div className="viewModes">
+            {page === "UI" && (
+              <select
+                aria-label="Preview screen"
+                value={screen}
+                onChange={(e) =>
+                  setUIIndex(
+                    parts.findIndex((part) => part.screen === e.target.value),
+                  )
+                }
+              >
+                {screens.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            )}
             {page !== "UI" && (
               <select
                 aria-label="Viewport mode"
@@ -383,7 +395,13 @@ export default function App() {
         </div>
         <div className="view">
           {page === "UI" ? (
-            <MobilePreview p={p} />
+            <PlayablePreview
+              key="ui"
+              project={p}
+              error={notify}
+              preview={screen}
+              selected={p.ui[uiIndex].id}
+            />
           ) : playable ? (
             <PlayablePreview project={p} error={notify} />
           ) : (
@@ -510,7 +528,15 @@ export default function App() {
         {page === "Themes" ? (
           <Themes p={p} edit={set} />
         ) : page === "UI" ? (
-          <UIEditor p={p} edit={set} addImage={importDialog} />
+          <UIEditor
+            key={screen}
+            screen={screen}
+            i={uiIndex}
+            set={setUIIndex}
+            p={p}
+            edit={set}
+            addImage={importDialog}
+          />
         ) : page === "Level" ? (
           <>
             <Lanes p={p} edit={set} />

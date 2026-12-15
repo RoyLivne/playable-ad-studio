@@ -1,3 +1,5 @@
+import { defaultUI, images, migrateUI, parts, type ElementConfig } from "./ui";
+export type { ElementConfig } from "./ui";
 export const roles = [
   "Primary",
   "Secondary",
@@ -44,16 +46,6 @@ export type Instance = {
   visible: boolean;
   overrides: Record<string, string>;
 };
-export type ElementConfig = {
-  name: string;
-  text: string;
-  color: string;
-  x: number;
-  y: number;
-  scale: number;
-  visible: boolean;
-  image: string;
-};
 export const laneTypes = ["Start", "Grass", "Road", "River", "Finish"] as const;
 export type Lane = (typeof laneTypes)[number];
 export const levelWidths = [5, 7, 9, 11];
@@ -69,6 +61,8 @@ export interface Project {
   sun: { azimuth: number; elevation: number };
   lanes: LaneConfig[];
   ui: ElementConfig[];
+  bonusReward: number;
+  playUrl: string;
 }
 export const uid = () => crypto.randomUUID();
 export function instance(a: Asset): Instance {
@@ -100,7 +94,6 @@ const chicken: Asset = {
       mouth: "681e14",
       tongue: "ed6260",
       brows: "592f27",
-      eyeOutline: "412521",
       eyeWhite: "fff8f4",
       iris: "72432e",
       pupil: "322324",
@@ -119,30 +112,9 @@ export function fresh(name = "Meadow crossing"): Project {
     sun: { azimuth: 35, elevation: 52 },
     levelWidth: defaultWidth,
     lanes: defaultLayout(),
-    ui: [
-      "Game Logo",
-      "Coin Counter",
-      "Progress Bar",
-      "Tutorial",
-      "CTA Button",
-      "End Card",
-    ].map((name, i) => ({
-      name,
-      text: [
-        "Meadow crossing",
-        "012",
-        "40%",
-        "Tap to hop",
-        "Play now",
-        "Thanks for playing",
-      ][i],
-      color: "#ffffff",
-      x: [50, 20, 68, 50, 50, 50][i],
-      y: [12, 23, 23, 68, 85, 49][i],
-      scale: 1,
-      visible: i !== 5,
-      image: "",
-    })),
+    ui: defaultUI(),
+    bonusReward: 50,
+    playUrl: "",
   });
 }
 export function regionColor(
@@ -202,15 +174,29 @@ export function valid(p: Project) {
           ))) &&
       (p.levelWidth === undefined || levelWidths.includes(p.levelWidth)) &&
       validLanes(p.lanes, p.assets) &&
-      p.ui.length === 6 &&
+      Array.isArray(p.ui) &&
+      ((p.ui.length === 6 &&
+        p.ui.every(
+          (e) =>
+            !("id" in e) && typeof (e as { name: string }).name === "string",
+        )) ||
+        (p.ui.length === parts.length &&
+          parts.every((part) => p.ui.some((e) => e.id === part.defaults.id)) &&
+          p.ui.every(
+            (e) => Number.isFinite(e.fontSize) && e.fontSize > 0 && e.scale > 0,
+          ))) &&
+      (p.bonusReward === undefined ||
+        (Number.isSafeInteger(p.bonusReward) && p.bonusReward >= 0)) &&
+      (p.playUrl === undefined || typeof p.playUrl === "string") &&
       p.ui.every(
         (e) =>
-          typeof e.name === "string" &&
+          typeof e.image === "string" &&
           typeof e.text === "string" &&
           typeof e.visible === "boolean" &&
           [e.x, e.y, e.scale].every(Number.isFinite) &&
           hex(e.color) &&
           (!e.image ||
+            images.includes(e.image) ||
             p.assets.some((a) => a.id === e.image && a.kind === "image")),
       )
     );
@@ -254,9 +240,21 @@ export function prepareProject(p: Project): Project {
     );
   p = {
     ...p,
+    ui: migrateUI(p.ui),
+    bonusReward: p.bonusReward ?? 50,
+    playUrl: p.playUrl ?? "",
     levelWidth: p.levelWidth ?? defaultWidth,
     lanes: [start, ...interior, finish],
   };
+  // Older drafts have a painted outline control. Keep all other palette
+  // assignments, including the eyeWhite (sclera) and iris overrides.
+  const bundled = p.assets.find((a) => a.id === chicken.id);
+  if (bundled && "eyeOutline" in bundled.regions) {
+    delete bundled.regions.eyeOutline;
+    delete bundled.mapping.eyeOutline;
+    for (const o of p.objects)
+      if (o.asset === chicken.id) delete o.overrides.eyeOutline;
+  }
   if (p.bindings) return p;
   const assets = [...p.assets];
   const bindings: Bindings = {};
@@ -342,7 +340,12 @@ export function defaultLayout() {
     const lane = makeLane(type, i);
     if (type === "Road" || type === "River")
       lane.direction = crossings[type]++ % 2 ? "left" : "right";
-    return { ...lane, collectible, speed: speed ?? lane.speed, spacing: spacing ?? lane.spacing };
+    return {
+      ...lane,
+      collectible,
+      speed: speed ?? lane.speed,
+      spacing: spacing ?? lane.spacing,
+    };
   });
 }
 function validLanes(lanes: LaneConfig[], assets: Asset[]) {

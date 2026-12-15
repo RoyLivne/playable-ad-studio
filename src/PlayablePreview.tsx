@@ -1,3 +1,5 @@
+import { GameUI, initialFeedback } from "./GameUI";
+import { feedbackItems, type Screen } from "./ui";
 import { logFooting } from "./logFooting";
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
@@ -5,45 +7,73 @@ import { createChickenColors } from "../chicken-colors.js";
 import { loadModel, release } from "./assets";
 import { regionColor, type Project, type GameRole, type Vec } from "./project";
 
-import { cameraDirection, courseFrame, levelIssue, placements, cell, rowZ, startRow, sizes } from "./layout";
+import {
+  cameraDirection,
+  courseFrame,
+  levelIssue,
+  placements,
+  cell,
+  rowZ,
+  startRow,
+  sizes,
+} from "./layout";
 import { GameRun, type Move } from "./runtime";
 import type { Slot } from "./layout";
 
-type PreviewProps = { project: Project; error: (message: string) => void };
-export function PlayablePreview({ project, error }: PreviewProps) {
-  const [run, setRun] = useState<GameRun | null>(null),
+type PreviewProps = {
+  preview?: Screen;
+  selected?: string;
+  project: Project;
+  error: (message: string) => void;
+};
+export function PlayablePreview({
+  project,
+  error,
+  preview,
+  selected,
+}: PreviewProps) {
+  const [round, nextRound] = useState(0),
+    [run, setRun] = useState<GameRun | null>(null),
     [status, setStatus] = useState("");
   const issue = levelIssue(project);
   function start(source: Project) {
     setStatus("Loading models…");
+    nextRound((r) => r + 1);
     setRun(new GameRun(source));
   }
   return (
-    <div className="gamePreview">
+    <div className={"gamePreview" + (run ? " inRun" : "")}>
       <PreviewScene
+        key={run ? round : 0}
+        preview={preview}
+        selected={selected}
+        restart={run ? () => start(run.project) : undefined}
         project={run?.project ?? project}
         error={error}
         run={run}
         report={setStatus}
       />
-      <div className="runToolbar">
-        <span>{run ? "Play Mode" : "Edit Mode"}</span>
-        {run ? (
-          <>
-            <button onClick={() => start(run.project)}>Restart</button>
-            <button onClick={() => setRun(null)}>Stop</button>
-          </>
-        ) : (
-          <button
-            className="primary"
-            disabled={!!issue} title={issue}
-            onClick={() => start(project)}
-          >
-            Play
-          </button>
-        )}
-      </div>
-      {run && (
+      {!preview && (
+        <div className="runToolbar">
+          <span>{run ? "Play Mode" : "Edit Mode"}</span>
+          {run ? (
+            <>
+              <button onClick={() => start(run.project)}>Restart</button>
+              <button onClick={() => setRun(null)}>Stop</button>
+            </>
+          ) : (
+            <button
+              className="primary"
+              disabled={!!issue}
+              title={issue}
+              onClick={() => start(project)}
+            >
+              Play
+            </button>
+          )}
+        </div>
+      )}
+      {run && status && (
         <aside className="runHint" role="status">
           {status}
         </aside>
@@ -52,11 +82,27 @@ export function PlayablePreview({ project, error }: PreviewProps) {
   );
 }
 function PreviewScene({
+  preview,
+  selected,
+  restart,
   project,
   error,
   run,
   report,
-}: PreviewProps & { run: GameRun | null; report: (s: string) => void }) {
+}: PreviewProps & {
+  restart?: () => void;
+  run: GameRun | null;
+  report: (s: string) => void;
+}) {
+  const [feedback, setFeedback] = useState(initialFeedback);
+  const pause = useRef(false);
+  const [paused, setPaused] = useState(false);
+  const canvasHost = useRef<HTMLDivElement>(null);
+  function toggle() {
+    pause.current = !pause.current;
+    setPaused(pause.current);
+    host.current?.focus({ preventScroll: true });
+  }
   const host = useRef<HTMLDivElement>(null),
     latest = useRef(project);
   latest.current = project;
@@ -72,7 +118,7 @@ function PreviewScene({
       return;
     }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    el.appendChild(renderer.domElement);
+    canvasHost.current!.appendChild(renderer.domElement);
     const scene = new T.Scene(),
       camera = new T.OrthographicCamera(-3, 3, 5, -5, 0.1, 1000);
     scene.add(new T.HemisphereLight(0xfffaee, 0xafbda9, 2));
@@ -137,7 +183,11 @@ function PreviewScene({
       loadFailed = false,
       animation = 0,
       lastTime = 0;
-    const direction = new T.Vector3(cameraDirection.x, cameraDirection.y, cameraDirection.z).normalize();
+    const direction = new T.Vector3(
+      cameraDirection.x,
+      cameraDirection.y,
+      cameraDirection.z,
+    ).normalize();
     const target = new T.Vector3();
     function positionCamera(x: number, z: number) {
       const frame = courseFrame(latest.current.lanes.length, x, z);
@@ -181,7 +231,9 @@ function PreviewScene({
       tiles.length = 0;
       blobs.length = 0;
       const profiles = new Map<string, ReturnType<typeof logFooting>>();
-      const slots = run ? run.slots(region) : placements(p.lanes, undefined, undefined, p.levelWidth);
+      const slots = run
+        ? run.slots(region)
+        : placements(p.lanes, undefined, undefined, p.levelWidth);
       const keyFor = (role: GameRole, asset?: string) =>
         asset ? "asset:" + asset : "role:" + role;
       for (const [key, model] of models) {
@@ -262,8 +314,15 @@ function PreviewScene({
           for (let tile = 0; tile < 2 * p.levelWidth; tile++) {
             const x = -p.levelWidth / 2 + tile / 2 + 0.25;
             for (let band = 0; band < 2; band++)
-              box(x, 0.006, z + 0.4 - band * 0.17, 0.5, 0.012, 0.17,
-                (tile + band) % 2 ? palette.Secondary : "#fff5d5");
+              box(
+                x,
+                0.006,
+                z + 0.4 - band * 0.17,
+                0.5,
+                0.012,
+                0.17,
+                (tile + band) % 2 ? palette.Secondary : "#fff5d5",
+              );
           }
         }
       }
@@ -392,32 +451,30 @@ function PreviewScene({
       el.dataset.lanes = String(p.lanes.length);
       draw();
     }
+    let burstID = 0,
+      moved = false;
     function animate(now: number) {
       if (!run || disposed || loadFailed) return;
       const dt = document.hidden
         ? 0
         : Math.min(0.06, Math.max(0, (now - (lastTime || now)) / 1000));
       lastTime = now;
+      if (pause.current) {
+        animation = requestAnimationFrame(animate);
+        return;
+      }
       const loaded =
         actors.some((a) => a.slot.role === "chicken") &&
         [...models.values()].every((m) => m.source);
       if (loaded && !ready) {
         ready = true;
-        report("Arrow keys / WASD · Tap or swipe");
+        report("");
       }
       if (ready && loaded) {
-        const previous = run.phase;
+        const previous = run.phase,
+          jump = run.jump,
+          count = run.collected.size;
         run.tick(dt);
-        if (previous !== run.phase)
-          report(
-            run.phase === "hit"
-              ? "Vehicle collision · Restart to try again"
-              : run.phase === "water"
-                ? "Fell in the water · Restart to try again"
-                : run.phase === "sweptAway"
-                  ? "Carried beyond the riverbank · Restart to try again"
-                  : "Finish reached · Restart to play again",
-          );
         for (const { slot, node, shadow, wheels, radius } of actors) {
           if (slot.role === "chicken") {
             node.position.set(run.x, run.height, run.z);
@@ -461,6 +518,31 @@ function PreviewScene({
           schedule();
         }
         draw();
+        const delta = run.collected.size - count;
+        // A queued move can start a new jump during the same tick as landing.
+        const landed = !!jump && jump !== run.jump;
+        if (landed || delta || previous !== run.phase || (!moved && jump)) {
+          moved = moved || !!jump;
+          const items = feedbackItems(run, landed, delta);
+          const point = new T.Vector3(run.x, run.height, run.z).project(camera);
+          const burst = {
+            id: ++burstID,
+            x: 50 * (1 + point.x),
+            y: 50 * (1 - point.y),
+            items,
+            delta,
+          };
+          const state = {
+            row: run.row,
+            coins: run.collected.size,
+            phase: run.phase,
+            moved,
+          };
+          setFeedback((old) => ({
+            ...state,
+            bursts: items.length ? [...old.bursts, burst] : old.bursts,
+          }));
+        }
       }
       if (run.phase === "playing") animation = requestAnimationFrame(animate);
     }
@@ -475,7 +557,8 @@ function PreviewScene({
       d: "right",
     };
     function keydown(e: KeyboardEvent) {
-      if (!run || !ready || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!run || pause.current || !ready || e.ctrlKey || e.metaKey || e.altKey)
+        return;
       const direction = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (direction) {
         e.preventDefault();
@@ -484,13 +567,20 @@ function PreviewScene({
     }
     let touch: { id: number; x: number; y: number } | null = null;
     function down(e: PointerEvent) {
-      if (!run || !e.isPrimary || e.button !== 0) return;
+      if (
+        !run ||
+        pause.current ||
+        !(e.target instanceof HTMLCanvasElement) ||
+        !e.isPrimary ||
+        e.button !== 0
+      )
+        return;
       el.focus({ preventScroll: true });
       el.setPointerCapture(e.pointerId);
       touch = { id: e.pointerId, x: e.clientX, y: e.clientY };
     }
     function up(e: PointerEvent) {
-      if (!run || !ready || touch?.id !== e.pointerId) return;
+      if (!run || pause.current || !ready || touch?.id !== e.pointerId) return;
       const dx = e.clientX - touch.x,
         dy = e.clientY - touch.y;
       touch = null;
@@ -547,7 +637,19 @@ function PreviewScene({
       refresh.current = () => {};
     };
   }, [error, run, report]);
-  useEffect(() => refresh.current(), [project]);
+  // Typing UI labels should not rebuild the 3D level.
+  useEffect(
+    () => refresh.current(),
+    [
+      project.lanes,
+      project.levelWidth,
+      project.theme,
+      project.objects,
+      project.sun,
+      project.assets,
+      project.bindings,
+    ],
+  );
   return (
     <div className="playableArea">
       <div
@@ -557,7 +659,26 @@ function PreviewScene({
         aria-label={
           run ? "Interactive game" : "Static portrait playable preview"
         }
-      />
+      >
+        <div className="canvasHost" ref={canvasHost} />
+        {(preview || run) && (
+          <GameUI
+            p={project}
+            preview={preview}
+            selected={selected}
+            feedback={feedback}
+            paused={paused}
+            toggle={run ? toggle : undefined}
+            restart={restart}
+            remove={(id) =>
+              setFeedback((f) => ({
+                ...f,
+                bursts: f.bursts.filter((b) => b.id !== id),
+              }))
+            }
+          />
+        )}
+      </div>
       {!project.lanes.length && (
         <span className="noLanes">
           Add a lane in Level to populate the preview.

@@ -1,0 +1,212 @@
+{
+  "coin_icon": {
+    "file": "coin_icon.png",
+    "width": 262,
+    "height": 259
+  },
+  "coin_stack": {
+    "file": "coin_stack.png",
+    "width": 349,
+    "height": 229
+  },
+  "coin_pile": {
+    "file": "coin_pile.png",
+    "width": 459,
+    "height": 324
+  },
+  "chest_closed": {
+    "file": "chest_closed.png",
+    "width": 392,
+    "height": 313
+  },
+  "chest_open": {
+    "file": "chest_open.png",
+    "width": 462,
+    "height": 396
+  },
+  "crown": {
+    "file": "crown.png",
+    "width": 399,
+    "height": 288
+  },
+  "star": {
+    "file": "star.png",
+    "width": 256,
+    "height": 244
+  },
+  "three_stars": {
+    "file": "three_stars.png",
+    "width": 317,
+    "height": 258
+  },
+  "gem": {
+    "file": "gem.png",
+    "width": 259,
+    "height": 229
+  },
+  "confetti_small": {
+    "file": "confetti_small.png",
+    "width": 328,
+    "height": 237
+  },
+  "fx_sparkles": {
+    "file": "fx_sparkles.png",
+    "width": 333,
+    "height": 266
+  },
+  "fx_dust": {
+    "file": "fx_dust.png",
+    "width": 451,
+    "height": 264
+  },
+  "fx_splash": {
+    "file": "fx_splash.png",
+    "width": 360,
+    "height": 286
+  },
+  "fx_dizzy_stars": {
+    "file": "fx_dizzy_stars.png",
+    "width": 429,
+    "height": 293
+  },
+  "fx_confetti": {
+    "file": "fx_confetti.png",
+    "width": 496,
+    "height": 395
+  },
+  "fx_confetti_small": {
+    "file": "fx_confetti_small.png",
+    "width": 268,
+    "height": 222
+  },
+  "fx_glow": {
+    "file": "fx_glow.png",
+    "width": 392,
+    "height": 392
+  },
+  "fx_shadow": {
+    "file": "fx_shadow.png",
+    "width": 383,
+    "height": 125
+  },
+  "button_green": {
+    "file": "button_green.png",
+    "width": 520,
+    "height": 102
+  },
+  "button_blue": {
+    "file": "button_blue.png",
+    "width": 520,
+    "height": 138
+  },
+  "button_gold": {
+    "file": "button_gold.png",
+    "width": 464,
+    "height": 124
+  },
+  "ribbon_blue": {
+    "file": "ribbon_blue.png",
+    "width": 520,
+    "height": 198
+  },
+  "ribbon_red": {
+    "file": "ribbon_red.png",
+    "width": 495,
+    "height": 218
+  },
+  "popup_landscape": {
+    "file": "popup_landscape.png",
+    "width": 729,
+    "height": 557
+  },
+  "popup_portrait": {
+    "file": "popup_portrait.png",
+    "width": 361,
+    "height": 586
+  },
+  "popup_reward": {
+    "file": "popup_reward.png",
+    "width": 356,
+    "height": 426
+  },
+  "reward_label": {
+    "file": "reward_label.png",
+    "width": 520,
+    "height": 134
+  },
+  "coin_counter": {
+    "file": "coin_counter.png",
+    "width": 520,
+    "height": 232
+  },
+  "pause_button": {
+    "file": "pause_button.png",
+    "width": 290,
+    "height": 296
+  },
+  "menu_button": {
+    "file": "menu_button.png",
+    "width": 291,
+    "height": 295
+  },
+  "progress_track": {
+    "file": "progress_track.png",
+    "width": 520,
+    "height": 76
+  },
+  "progress_fill": {
+    "file": "progress_fill.png",
+    "width": 520,
+    "height": 123
+  },
+  "finish_flag": {
+    "file": "finish_flag.png",
+    "width": 276,
+    "height": 255
+  },
+  "hud_blank": {
+    "file": "hud_blank.png",
+    "width": 466,
+    "height": 202
+  },
+  "tutorial_hand": {
+    "file": "tutorial_hand.png",
+    "width": 360,
+    "height": 379
+  },
+  "tutorial_tap": {
+    "file": "tutorial_tap.png",
+    "width": 319,
+    "height": 436
+  },
+  "tutorial_bubble": {
+    "file": "tutorial_bubble.png",
+    "width": 520,
+    "height": 293
+  },
+  "tutorial_rays": {
+    "file": "tutorial_rays.png",
+    "width": 267,
+    "height": 170
+  },
+  "fx_coin_trail": {
+    "file": "fx_coin_trail.png",
+    "width": 508,
+    "height": 226
+  },
+  "reward_stars_label": {
+    "file": "reward_stars_label.png",
+    "width": 471,
+    "height": 313
+  },
+  "exclamation": {
+    "file": "exclamation.png",
+    "width": 309,
+    "height": 298
+  },
+  "arrow": {
+    "file": "arrow.png",
+    "width": 520,
+    "height": 244
+  }
+}

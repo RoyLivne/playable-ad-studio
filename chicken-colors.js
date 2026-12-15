@@ -2,9 +2,17 @@ import { CanvasTexture } from 'three';
 
 // Call once after GLTFLoader has loaded chicken.glb.
 export function createChickenColors(scene) {
+  // The fitted eye meshes use independent PBR colors, outside the body atlas.
+  const eyeMaterials = new Map();
   let mesh;
   scene.traverse(object => {
-    if (object.isMesh && object.userData.regionPalette) mesh = object;
+    if (!object.isMesh) return;
+    if (object.userData.regionPalette) mesh = object;
+    const region = object.userData.eyeRegion;
+    if (region && object.material.color) {
+      if (!eyeMaterials.has(region)) eyeMaterials.set(region, new Set());
+      eyeMaterials.get(region).add(object.material);
+    }
   });
   if (!mesh) throw new Error('Chicken color regions are missing.');
   const palette = JSON.parse(mesh.userData.regionPalette);
@@ -31,6 +39,10 @@ export function createChickenColors(scene) {
   return function setRegionColor(name, hex) {
     if (!offsets.has(name)) throw new Error('Unknown chicken region: ' + name);
     if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error('Expected #RRGGBB.');
+    if (eyeMaterials.has(name)) {
+      for (const material of eyeMaterials.get(name)) material.color.set(hex);
+      return;
+    }
     const color = parseInt(hex.slice(1), 16);
     for (const i of offsets.get(name)) {
       pixels.data[i] = color >> 16;
