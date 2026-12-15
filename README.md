@@ -1,5 +1,9 @@
 # Playable Studio
 
+**[Play Meadow Crossing](https://roylivne.github.io/playable-ad-studio/)** · [Open the level editor](https://roylivne.github.io/playable-ad-studio/?view=playable)
+
+Press **Play**, then tap to hop forward or swipe to change direction. On desktop, use the arrow keys or WASD.
+
 Build and play a 3D crossing game in the browser. Edit the lanes, swap GLB models and recolor the scene, then test the same configuration in a portrait preview.
 
 ![Playable Studio crossing game](docs/level-default.png)
