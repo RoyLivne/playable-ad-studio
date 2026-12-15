@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.studio-tools/
+
+*.code-workspace
+*.blend*
+.env*
+Resources/*
+!Resources/* Web.glb
+!Resources/Tre/
+!Resources/Rock/
+!Resources/Log/
+Resources/*/*
+!Resources/*/base_basic_shaded.glb
