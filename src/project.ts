@@ -84,7 +84,7 @@ const chicken: Asset = {
   name: "Chicken",
   category: "Characters",
   kind: "model",
-  mapping: { spiral: "Reward", feet: "Accent" },
+  mapping: { feet: "Accent" },
   regions: Object.fromEntries(
     Object.entries({
       body: "fff0e9",
@@ -100,7 +100,6 @@ const chicken: Asset = {
       iris: "72432e",
       pupil: "322324",
       eyeGlint: "ffffff",
-      spiral: "efbe9f",
     }).map(([k, v]) => [k, "#" + v]),
   ),
 };
@@ -110,7 +109,7 @@ export function fresh(name = "Meadow crossing"): Project {
     name,
     assets: [structuredClone(chicken)],
     objects: [instance(chicken)],
-    theme: { name: "Dice Dreams Inspired", palette: { ...defaults } },
+    theme: { name: "Candy Pop", palette: { ...defaults } },
     sun: { azimuth: 35, elevation: 52 },
     levelWidth: defaultWidth,
     lanes: defaultLayout(),
@@ -226,7 +225,7 @@ const catalog = [
   ["rock", "Rock", "Environment"],
   ["truck", "Delivery truck", "Obstacles"],
   ["log", "Floating log", "Obstacles"],
-  ["coin", "Spiral coin", "Rewards"],
+  ["coin", "Star coin", "Rewards"],
 ] as const;
 
 export function prepareProject(p: Project): Project {
@@ -260,6 +259,15 @@ export function prepareProject(p: Project): Project {
     for (const o of p.objects)
       if (o.asset === chicken.id) delete o.overrides.eyeOutline;
   }
+  if (bundled && "spiral" in bundled.regions) {
+    delete bundled.regions.spiral;
+    delete bundled.mapping.spiral;
+    for (const o of p.objects)
+      if (o.asset === chicken.id) delete o.overrides.spiral;
+    if (p.theme.name.endsWith(" Inspired") && p.theme.name.startsWith("Dice ")) p.theme.name = "Candy Pop";
+  }
+  const coin = p.assets.find((a) => a.id === "studio.coin");
+  if (coin?.name === "Spiral coin") coin.name = "Star coin";
   if (p.bindings) return p;
   const assets = [...p.assets];
   const bindings: Bindings = {};

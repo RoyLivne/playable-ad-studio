@@ -268,7 +268,7 @@ export function Themes({ p, edit }: { p: Project; edit: Edit }) {
           onClick={() =>
             edit((p) => ({
               ...p,
-              theme: { name: "Dice Dreams Inspired", palette: { ...defaults } },
+              theme: { name: "Candy Pop", palette: { ...defaults } },
             }))
           }
         >
