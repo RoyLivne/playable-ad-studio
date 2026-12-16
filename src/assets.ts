@@ -22,7 +22,7 @@ export async function fileFor(id: string): Promise<Blob> {
     r.onerror = () => reject(r.error);
   });
 }
-async function saveFile(id: string, file: Blob) {
+export async function saveFile(id: string, file: Blob) {
   const d = await db;
   await new Promise<void>((resolve, reject) => {
     const tx = d.transaction("files", "readwrite");

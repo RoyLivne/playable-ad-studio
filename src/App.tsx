@@ -1,3 +1,4 @@
+import { AudioPanel } from "./AudioPanel";
 import { screens, parts } from "./ui";
 import { modelUrls, thumbnails } from "./catalog";
 import { PlayablePreview } from "./PlayablePreview";
@@ -5,6 +6,7 @@ import { RoleAssignments, DefaultTransform } from "./AssetSettings";
 import { prepareProject } from "./project";
 import { useEffect, useRef, useState } from "react";
 import {
+  Volume2,
   Aperture,
   Box,
   Boxes,
@@ -65,6 +67,7 @@ const nav = [
   ["Rewards", Coins],
   ["Level", Layers3],
   ["UI", PanelsTopLeft],
+  ["Audio", Volume2],
 ] as const;
 type Page = (typeof nav)[number][0];
 const sets: Partial<Record<Page, Category>> = {
@@ -89,9 +92,16 @@ function initial() {
   return fresh();
 }
 type Dialog =
-  "import" | "replace" | "preview" | "new" | "reset" | "image" | null;
+  | "import"
+  | "replace"
+  | "preview"
+  | "new"
+  | "reset"
+  | "image"
+  | null;
 export default function App() {
   const [p, set] = useState<Project>(initial),
+    [playing, setPlaying] = useState(false),
     [uiIndex, setUIIndex] = useState(0),
     screen = parts[uiIndex].screen,
     [page, pageSet] = useState<Page>("Assets"),
@@ -149,7 +159,7 @@ export default function App() {
   }
   function go(pg: Page) {
     pageSet(pg);
-    if (pg === "Level") setPlayable(true);
+    if (pg === "Level" || pg === "Audio") setPlayable(true);
     setFilter(sets[pg] || "All");
     setQuery("");
     tab("object");
@@ -239,15 +249,17 @@ export default function App() {
       ? { ...p, objects: [{ ...instance(asset), id: "preview" }] }
       : null;
   const panel =
-    page === "Themes"
-      ? "Theme settings"
-      : page === "UI"
-        ? "UI properties"
-        : page === "Level"
-          ? "Level configuration"
-          : page === "Environment"
-            ? "Environment"
-            : "Inspector";
+    page === "Audio"
+      ? "Audio settings"
+      : page === "Themes"
+        ? "Theme settings"
+        : page === "UI"
+          ? "UI properties"
+          : page === "Level"
+            ? "Level configuration"
+            : page === "Environment"
+              ? "Environment"
+              : "Inspector";
   return (
     <div className="studio">
       <header>
@@ -403,7 +415,11 @@ export default function App() {
               selected={p.ui[uiIndex].id}
             />
           ) : playable ? (
-            <PlayablePreview project={p} error={notify} />
+            <PlayablePreview
+              project={p}
+              error={notify}
+              onPlaying={setPlaying}
+            />
           ) : (
             <>
               <Viewport
@@ -525,7 +541,14 @@ export default function App() {
           <SlidersHorizontal size={16} />
           <strong>{panel}</strong>
         </div>
-        {page === "Themes" ? (
+        {page === "Audio" ? (
+          <AudioPanel
+            mix={p.audio}
+            edit={set}
+            error={notify}
+            playing={playing}
+          />
+        ) : page === "Themes" ? (
           <Themes p={p} edit={set} />
         ) : page === "UI" ? (
           <UIEditor

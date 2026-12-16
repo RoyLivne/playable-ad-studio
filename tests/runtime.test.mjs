@@ -410,3 +410,30 @@ test("feedback distinguishes pickups, dry land, traffic and river failures", asy
     "https://example.org/play",
   );
 });
+
+test("audio mix defaults, ducking, validation and project round trip", async () => {
+  const { valid, prepareProject } = await server.ssrLoadModule("/src/project.ts");
+  const { gain, soundIds } = await server.ssrLoadModule("/src/audioConfig.ts");
+  const { readFile } = await import("node:fs/promises");
+  const p = fresh();
+  assert.equal(gain(p.audio, "music"), .25);
+  assert.equal(gain(p.audio, "music", true), .0625);
+  for (const id of soundIds) {
+    const wav = await readFile("public/assets/audio/" + id + ".wav");
+    assert.equal(wav.toString("ascii", 8, 12), "WAVE");
+    if (id !== "music") assert.equal(gain(p.audio, id, true), .65);
+  }
+  Object.assign(p.audio.tracks.jump, { file: "audio-ab12", name: "hop.wav", volume: 40 });
+  p.audio.tracks.splash.enabled = false;
+  p.audio.sfx = 50;
+  assert.equal(gain(p.audio, "jump"), .2);
+  assert.equal(gain(p.audio, "splash"), 0);
+  const saved = JSON.parse(JSON.stringify(p));
+  assert.ok(valid(saved));
+  assert.deepEqual(prepareProject(saved).audio, p.audio);
+  saved.audio.music = 101;
+  assert.equal(valid(saved), false);
+  delete saved.audio;
+  assert.ok(valid(saved));
+  assert.deepEqual(prepareProject(saved).audio, fresh().audio);
+});

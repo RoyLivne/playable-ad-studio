@@ -1,3 +1,4 @@
+import { defaultAudio, validAudio, type Mix } from "./audioConfig";
 import { defaultUI, images, migrateUI, parts, type ElementConfig } from "./ui";
 export type { ElementConfig } from "./ui";
 export const roles = [
@@ -51,6 +52,7 @@ export type Lane = (typeof laneTypes)[number];
 export const levelWidths = [5, 7, 9, 11];
 export const defaultWidth = 7;
 export interface Project {
+  audio: Mix;
   levelWidth: number;
   version: 1;
   bindings?: Bindings;
@@ -112,6 +114,7 @@ export function fresh(name = "Meadow crossing"): Project {
     sun: { azimuth: 35, elevation: 52 },
     levelWidth: defaultWidth,
     lanes: defaultLayout(),
+    audio: defaultAudio(),
     ui: defaultUI(),
     bonusReward: 50,
     playUrl: "",
@@ -173,6 +176,7 @@ export function valid(p: Project) {
                 )),
           ))) &&
       (p.levelWidth === undefined || levelWidths.includes(p.levelWidth)) &&
+      (p.audio === undefined || validAudio(p.audio)) &&
       validLanes(p.lanes, p.assets) &&
       Array.isArray(p.ui) &&
       ((p.ui.length === 6 &&
@@ -240,6 +244,7 @@ export function prepareProject(p: Project): Project {
     );
   p = {
     ...p,
+    audio: p.audio ?? defaultAudio(),
     ui: migrateUI(p.ui),
     bonusReward: p.bonusReward ?? 50,
     playUrl: p.playUrl ?? "",

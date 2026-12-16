@@ -1,3 +1,4 @@
+import { StudioAudio } from "./audio";
 import { GameUI, initialFeedback } from "./GameUI";
 import { feedbackItems, type Screen } from "./ui";
 import { logFooting } from "./logFooting";
@@ -21,6 +22,7 @@ import { GameRun, type Move } from "./runtime";
 import type { Slot } from "./layout";
 
 type PreviewProps = {
+  onPlaying?: (playing: boolean) => void;
   preview?: Screen;
   selected?: string;
   project: Project;
@@ -31,13 +33,38 @@ export function PlayablePreview({
   error,
   preview,
   selected,
+  onPlaying,
 }: PreviewProps) {
   const [round, nextRound] = useState(0),
     [run, setRun] = useState<GameRun | null>(null),
     [status, setStatus] = useState("");
+  const audio = useRef<StudioAudio | null>(null);
+  useEffect(
+    () => () => {
+      audio.current?.close();
+      onPlaying?.(false);
+    },
+    [onPlaying],
+  );
+  useEffect(() => audio.current?.update(project.audio), [project.audio]);
+  function stop() {
+    audio.current?.close();
+    audio.current = null;
+    onPlaying?.(false);
+    setRun(null);
+  }
   const issue = levelIssue(project);
   function start(source: Project) {
     setStatus("Loading models…");
+    audio.current?.close();
+    audio.current = null;
+    try {
+      audio.current = new StudioAudio(project.audio, error);
+      audio.current.start();
+    } catch {
+      error("Audio unavailable in this browser.");
+    }
+    onPlaying?.(true);
     nextRound((r) => r + 1);
     setRun(new GameRun(source));
   }
@@ -51,6 +78,7 @@ export function PlayablePreview({
         project={run?.project ?? project}
         error={error}
         run={run}
+        audio={audio.current}
         report={setStatus}
       />
       {!preview && (
@@ -59,7 +87,7 @@ export function PlayablePreview({
           {run ? (
             <>
               <button onClick={() => start(run.project)}>Restart</button>
-              <button onClick={() => setRun(null)}>Stop</button>
+              <button onClick={stop}>Stop</button>
             </>
           ) : (
             <button
@@ -88,8 +116,10 @@ function PreviewScene({
   project,
   error,
   run,
+  audio,
   report,
 }: PreviewProps & {
+  audio: StudioAudio | null;
   restart?: () => void;
   run: GameRun | null;
   report: (s: string) => void;
@@ -100,6 +130,7 @@ function PreviewScene({
   const canvasHost = useRef<HTMLDivElement>(null);
   function toggle() {
     pause.current = !pause.current;
+    audio?.pause(pause.current);
     setPaused(pause.current);
     host.current?.focus({ preventScroll: true });
   }
@@ -521,6 +552,7 @@ function PreviewScene({
         const delta = run.collected.size - count;
         // A queued move can start a new jump during the same tick as landing.
         const landed = !!jump && jump !== run.jump;
+        audio?.frame(run, landed, delta);
         if (landed || delta || previous !== run.phase || (!moved && jump)) {
           moved = moved || !!jump;
           const items = feedbackItems(run, landed, delta);

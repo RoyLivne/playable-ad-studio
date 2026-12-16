@@ -55,3 +55,11 @@ River platform movement and water hazards are covered in the following milestone
 - [x] Project save/load for the complete course, legacy endpoint recovery and pre-play configuration checks.
 
 Verification: a temporary Edge profile exercised lane creation, duplication, ordering, deletion, width changes and the live preview. The test saved the project, reset the layout, loaded the exported JSON, played the restored course through Finish and stopped with identical project data. Runtime regression coverage also checks width boundaries, legacy migration and invalid hazard configurations.
+
+## Gameplay audio
+
+- [x] Start Web Audio on Play or explicit preview. Loop music, suspend on pause and clear playback on restart, stop or exit.
+- [x] Trigger jumps, pickups, log landings, vehicle impacts, splashes, victory and failure. Use one effects channel and sequence impacts before results. Reduce music to one quarter of its current gain during results.
+- [x] Audio inspector with master music (25%) and SFX (65%), individual enable and gain, preview, replacement and reset. Project JSON stores settings and local file IDs. Replacement files live in IndexedDB like imported models.
+- [x] Check defaults, migration and round trips in the runtime suite. Verify preview, replacement, reload, reset, playback cleanup, event ordering and ducking in desktop Edge.
+- [ ] Replace the eight synthesized WAV placeholders with the intended sound pack when available. The original audio folder was absent from both the checkout and origin/main. Check sound balance on a physical phone.
