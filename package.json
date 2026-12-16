@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
+    "postbuild": "node scripts/legacy-assets.mjs",
     "preview": "vite preview",
     "test": "node --test tests/runtime.test.mjs"
   },
