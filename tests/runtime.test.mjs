@@ -437,3 +437,19 @@ test("audio mix defaults, ducking, validation and project round trip", async () 
   assert.ok(valid(saved));
   assert.deepEqual(prepareProject(saved).audio, fresh().audio);
 });
+
+test("export estimate counts unique active files across the full course", async () => {
+  const { exportParts } = await server.ssrLoadModule("/src/exportParts.ts");
+  const p = project(["Start", ...Array(20).fill("Grass"), "Road", "Road", "Finish"]);
+  p.lanes[21].obstacle = p.lanes[22].obstacle = "custom";
+  p.audio.tracks.music.enabled = false;
+  p.ui[0].image = "hidden";
+  p.ui[0].visible = false;
+  const parts = exportParts(p);
+  assert.ok(parts.models.has("custom"));
+  assert.ok(!parts.models.has("studio.truck"));
+  assert.ok(!parts.audio.has("music.wav"));
+  assert.ok(!parts.art.has("hidden"));
+  p.assets[0].thumb = "x".repeat(10000);
+  assert.equal(exportParts(p).config, parts.config);
+});

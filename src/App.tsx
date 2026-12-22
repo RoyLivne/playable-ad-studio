@@ -1,3 +1,4 @@
+import { ExportSize } from "./ExportSize";
 import { AudioPanel } from "./AudioPanel";
 import { screens, parts } from "./ui";
 import { modelUrls, thumbnails } from "./catalog";
@@ -677,7 +678,7 @@ export default function App() {
           <b>·</b>
           {p.assets.length} {p.assets.length === 1 ? "asset" : "assets"}
         </span>
-        <span className="footRight">Local workspace</span>
+        <ExportSize project={p} />
       </footer>
       {error && (
         <div role="alert" className="toast">
@@ -834,3 +835,4 @@ export default function App() {
     </div>
   );
 }
+
